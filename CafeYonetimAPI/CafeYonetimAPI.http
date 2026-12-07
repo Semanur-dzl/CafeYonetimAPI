@@ -1,0 +1,6 @@
+@CafeYonetimAPI_HostAddress = http://localhost:5217
+
+GET {{CafeYonetimAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
