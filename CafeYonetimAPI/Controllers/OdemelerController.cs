@@ -1,6 +1,6 @@
 ﻿using CafeYonetimAPI.Dto;
 using CafeYonetimAPI.Models;
-using CafeYonetimAPI.RepositoryPattern;
+using CafeYonetimAPI.UnitOfWorkPattern;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,60 +10,43 @@ namespace CafeYonetimAPI.Controllers
     [ApiController]
     public class OdemelerController : ControllerBase
     {
-        private readonly IRepository<Odeme> _odemeRepository;
-        private readonly IRepository<Siparis> _siparisRepository;
-        private readonly IRepository<Masa> _masaRepository;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public OdemelerController(
-            IRepository<Odeme> odemeRepository,
-            IRepository<Siparis> siparisRepository,
-            IRepository<Masa> masaRepository)
+        public OdemelerController(IUnitOfWork unitOfWork)
         {
-            _odemeRepository = odemeRepository;
-            _siparisRepository = siparisRepository;
-            _masaRepository = masaRepository;
+            _unitOfWork = unitOfWork;
         }
 
-        // GET: api/Odemeler (Tüm ödemeleri listele)
         [HttpGet]
         public async Task<IActionResult> TumOdemeleriGetir()
         {
-            var odemeler = await _odemeRepository.GetAll().ToListAsync();
-            return Ok(odemeler); // 200 OK
+            var odemeler = await _unitOfWork.Odemeler.GetAll().ToListAsync();
+            return Ok(odemeler);
         }
 
-        // GET: api/Odemeler/5 (ID ile ödeme getir)
         [HttpGet("{id}")]
         public async Task<IActionResult> OdemeGetir(int id)
         {
-            var odeme = await _odemeRepository.GetByIdAsync(id);
+            var odeme = await _unitOfWork.Odemeler.GetByIdAsync(id);
             if (odeme == null)
-            {
-                return NotFound($"{id} numaralı ödeme kaydı bulunamadı."); // 404 Not Found
-            }
-            return Ok(odeme); // 200 OK
+                return NotFound($"{id} numaralı ödeme kaydı bulunamadı.");
+
+            return Ok(odeme);
         }
 
-        // POST: api/Odemeler (Ödeme al, siparişi 'Ödendi' ve masayı 'Boş' yap)
         [HttpPost]
         public async Task<IActionResult> OdemeAl([FromBody] OdemeDto dto)
         {
             if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState); // 400 Bad Request
-            }
+                return BadRequest(ModelState);
 
-            var siparis = await _siparisRepository.GetByIdAsync(dto.SiparisId);
+            var siparis = await _unitOfWork.Siparisler.GetByIdAsync(dto.SiparisId);
             if (siparis == null)
-            {
-                return BadRequest($"{dto.SiparisId} numaralı sipariş bulunamadı."); // 400 Bad Request
-            }
+                return BadRequest($"{dto.SiparisId} numaralı sipariş bulunamadı.");
 
-            var mevcutOdeme = await _odemeRepository.GetAsync(o => o.SiparisId == dto.SiparisId);
+            var mevcutOdeme = await _unitOfWork.Odemeler.GetAsync(o => o.SiparisId == dto.SiparisId);
             if (mevcutOdeme != null)
-            {
-                return BadRequest($"{dto.SiparisId} numaralı siparişin ödemesi zaten alınmış."); // 400 Bad Request
-            }
+                return BadRequest($"{dto.SiparisId} numaralı siparişin ödemesi zaten alınmış.");
 
             var yeniOdeme = new Odeme
             {
@@ -73,63 +56,54 @@ namespace CafeYonetimAPI.Controllers
                 OdemeTarihi = DateTime.Now
             };
 
-            await _odemeRepository.AddAsync(yeniOdeme);
+            await _unitOfWork.Odemeler.AddAsync(yeniOdeme);
 
-            // Siparişi kapat ve masayı tekrar boşalt
             siparis.Durum = "Ödendi";
-            _siparisRepository.Update(siparis);
+            _unitOfWork.Siparisler.Update(siparis);
 
-            var masa = await _masaRepository.GetByIdAsync(siparis.MasaId);
+            var masa = await _unitOfWork.Masalar.GetByIdAsync(siparis.MasaId);
             if (masa != null)
             {
                 masa.Durum = "Boş";
-                _masaRepository.Update(masa);
+                _unitOfWork.Masalar.Update(masa);
             }
 
-            await _odemeRepository.SaveAsync();
+            await _unitOfWork.SaveAsync();
 
-            return CreatedAtAction(nameof(OdemeGetir), new { id = yeniOdeme.OdemeId }, yeniOdeme); // 201 Created
+            return CreatedAtAction(nameof(OdemeGetir), new { id = yeniOdeme.OdemeId }, yeniOdeme);
         }
 
-        // PUT: api/Odemeler/5 (Ödeme bilgisini güncelle)
         [HttpPut("{id}")]
         public async Task<IActionResult> OdemeGuncelle(int id, [FromBody] OdemeDto dto)
         {
             if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState); // 400 Bad Request
-            }
+                return BadRequest(ModelState);
 
-            var mevcutOdeme = await _odemeRepository.GetByIdAsync(id);
+            var mevcutOdeme = await _unitOfWork.Odemeler.GetByIdAsync(id);
             if (mevcutOdeme == null)
-            {
-                return NotFound($"{id} numaralı ödeme kaydı bulunamadı."); // 404 Not Found
-            }
+                return NotFound($"{id} numaralı ödeme kaydı bulunamadı.");
 
             mevcutOdeme.SiparisId = dto.SiparisId;
             mevcutOdeme.OdemeTuru = dto.OdemeTuru;
             mevcutOdeme.OdenenTutar = dto.OdenenTutar;
 
-            _odemeRepository.Update(mevcutOdeme);
-            await _odemeRepository.SaveAsync();
+            _unitOfWork.Odemeler.Update(mevcutOdeme);
+            await _unitOfWork.SaveAsync();
 
-            return NoContent(); // 204 No Content
+            return NoContent();
         }
 
-        // DELETE: api/Odemeler/5 (Ödeme kaydını sil)
         [HttpDelete("{id}")]
         public async Task<IActionResult> OdemeSil(int id)
         {
-            var mevcutOdeme = await _odemeRepository.GetByIdAsync(id);
+            var mevcutOdeme = await _unitOfWork.Odemeler.GetByIdAsync(id);
             if (mevcutOdeme == null)
-            {
-                return NotFound($"{id} numaralı ödeme kaydı bulunamadı."); // 404 Not Found
-            }
+                return NotFound($"{id} numaralı ödeme kaydı bulunamadı.");
 
-            _odemeRepository.Delete(mevcutOdeme);
-            await _odemeRepository.SaveAsync();
+            _unitOfWork.Odemeler.Delete(mevcutOdeme);
+            await _unitOfWork.SaveAsync();
 
-            return NoContent(); // 204 No Content
+            return NoContent();
         }
     }
 }

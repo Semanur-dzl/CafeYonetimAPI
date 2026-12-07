@@ -1,5 +1,6 @@
 using CafeYonetimAPI.Data;
 using CafeYonetimAPI.RepositoryPattern;
+using CafeYonetimAPI.UnitOfWorkPattern;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 
@@ -16,8 +17,9 @@ builder.Services.AddControllers()
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// Generic Repository Pattern Dependency Injection kaydý
+// Generic Repository ve UnitOfWork Dependency Injection kayýtlarý
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 // SQL Server ve AppDbContext baðlantýsý
 builder.Services.AddDbContext<AppDbContext>(options =>
