@@ -17,7 +17,7 @@ namespace CafeYonetimAPI.Models
         [MaxLength(30)]
         public string Durum { get; set; } = "Boş";
 
-        // Bir masaya farklı zamanlarda birden fazla sipariş açılabilir (1-N İlişki)
+        
         public ICollection<Siparis>? Siparisler { get; set; }
     }
 }

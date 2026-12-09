@@ -16,7 +16,7 @@ namespace CafeYonetimAPI.Models
 
         public bool AktifMi { get; set; } = true;
 
-        // Bir kategorinin birden fazla ürünü olabilir (1-N İlişki)
+        
         public ICollection<Urun>? Urunler { get; set; }
     }
 }

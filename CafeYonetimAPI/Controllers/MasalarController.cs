@@ -17,49 +17,49 @@ namespace CafeYonetimAPI.Controllers
             _masaRepository = masaRepository;
         }
 
-        // GET: api/Masalar (Tüm masaları listele)
+        
         [HttpGet]
         public async Task<IActionResult> TumMasalariGetir()
         {
             var masalar = await _masaRepository.GetAll().ToListAsync();
-            return Ok(masalar); // 200 OK
+            return Ok(masalar); 
         }
 
-        // GET: api/Masalar/5 (ID ile masa getir)
+        
         [HttpGet("{id}")]
         public async Task<IActionResult> MasaGetir(int id)
         {
             var masa = await _masaRepository.GetByIdAsync(id);
             if (masa == null)
             {
-                return NotFound($"{id} numaralı masa bulunamadı."); // 404 Not Found
+                return NotFound($"{id} numaralı masa bulunamadı.");
             }
-            return Ok(masa); // 200 OK
+            return Ok(masa); 
         }
 
-        // GET: api/Masalar/durum?durum=Boş (Duruma göre masaları filtrele: Boş, Dolu, Rezerve)
+        
         [HttpGet("durum")]
         public async Task<IActionResult> DurumaGoreMasalar([FromQuery] string durum)
         {
             if (string.IsNullOrWhiteSpace(durum))
             {
-                return BadRequest("Durum bilgisi boş olamaz."); // 400 Bad Request
+                return BadRequest("Durum bilgisi boş olamaz."); 
             }
 
             var masalar = await _masaRepository
                 .GetAll(m => m.Durum.ToLower() == durum.ToLower())
                 .ToListAsync();
 
-            return Ok(masalar); // 200 OK
+            return Ok(masalar); 
         }
 
-        // POST: api/Masalar (Yeni masa ekle)
+        
         [HttpPost]
         public async Task<IActionResult> MasaEkle([FromBody] MasaDto dto)
         {
             if (!ModelState.IsValid)
             {
-                return BadRequest(ModelState); // 400 Bad Request
+                return BadRequest(ModelState);
             }
 
             var yeniMasa = new Masa
@@ -72,22 +72,22 @@ namespace CafeYonetimAPI.Controllers
             await _masaRepository.AddAsync(yeniMasa);
             await _masaRepository.SaveAsync();
 
-            return CreatedAtAction(nameof(MasaGetir), new { id = yeniMasa.MasaId }, yeniMasa); // 201 Created
+            return CreatedAtAction(nameof(MasaGetir), new { id = yeniMasa.MasaId }, yeniMasa); 
         }
 
-        // PUT: api/Masalar/5 (Mevcut masayı güncelle)
+        
         [HttpPut("{id}")]
         public async Task<IActionResult> MasaGuncelle(int id, [FromBody] MasaDto dto)
         {
             if (!ModelState.IsValid)
             {
-                return BadRequest(ModelState); // 400 Bad Request
+                return BadRequest(ModelState); 
             }
 
             var mevcutMasa = await _masaRepository.GetByIdAsync(id);
             if (mevcutMasa == null)
             {
-                return NotFound($"{id} numaralı masa bulunamadı."); // 404 Not Found
+                return NotFound($"{id} numaralı masa bulunamadı."); 
             }
 
             mevcutMasa.MasaNumarasi = dto.MasaNumarasi;
@@ -97,23 +97,23 @@ namespace CafeYonetimAPI.Controllers
             _masaRepository.Update(mevcutMasa);
             await _masaRepository.SaveAsync();
 
-            return NoContent(); // 204 No Content
+            return NoContent(); 
         }
 
-        // DELETE: api/Masalar/5 (Masayı sil)
+        
         [HttpDelete("{id}")]
         public async Task<IActionResult> MasaSil(int id)
         {
             var mevcutMasa = await _masaRepository.GetByIdAsync(id);
             if (mevcutMasa == null)
             {
-                return NotFound($"{id} numaralı masa bulunamadı."); // 404 Not Found
+                return NotFound($"{id} numaralı masa bulunamadı."); 
             }
 
             _masaRepository.Delete(mevcutMasa);
             await _masaRepository.SaveAsync();
 
-            return NoContent(); // 204 No Content
+            return NoContent(); 
         }
     }
 }
